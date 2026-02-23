@@ -34,7 +34,11 @@ python test_model.py -i [Input Testing Folder with Three Files above] -l [Dimens
 ```
 Again, only -i is required.
 ## Baseline Comparison
-We will upload files to compare against well-known baselines, like BM-25 and DPR in the future. However, you can easily test them by using existing python packages.
+You can run BM-25 and DPR using our bm25.py and dpr.py files. You should install required packages for them by yourself.
+```
+python bm25.py -i [Input Testing Folder] -t [Text File]
+python dpr.py [Input Testing Folder]
+```
 ## References
 We collect our dataset from the following books:
 * Mayhew, H. (1851). *London Labour and the London Poor*. London: Griffin, Bohn, and Company.
