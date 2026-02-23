@@ -35,3 +35,7 @@ python test_model.py -i [Input Testing Folder with Three Files above] -l [Dimens
 Again, only -i is required.
 ## Baseline Comparison
 We will upload files to compare against well-known baselines, like BM-25 and DPR in the future. However, you can easily test them by using existing python packages.
+## References
+We collect our dataset from the following books:
+* Mayhew, H. (1851). *London Labour and the London Poor*. London: Griffin, Bohn, and Company.
+* Gibbon, E. (1776). *The History of the Decline and Fall of the Roman Empire*. London: Strahan and Cadell.
