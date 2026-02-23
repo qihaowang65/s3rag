@@ -1,0 +1,13 @@
+# Core Data Science & Utilities
+numpy
+scipy
+tqdm
+
+# Deep Learning & Graphs
+torch
+torch_geometric
+networkx
+
+# Natural Language Processing
+transformers
+spacy
