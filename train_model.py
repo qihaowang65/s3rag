@@ -28,9 +28,11 @@ parser.add_argument('-l','--lap', type = int, default=64, help = 'Dimension of L
 parser.add_argument('-b','--batch',type = int, default = 16, help = 'Size of Batch')
 parser.add_argument('-e','--epoch',type = int, default = 500, help = 'Number of Training Epoches')
 parser.add_argument('-a','--alpha',type = float, default = 1, help = 'Coefficient for S3PE')
-parser.add_argument('-d','--hidden',type = int, default = 768, help = 'hidden dimension')
+parser.add_argument('-d','--hidden',type = int, default = 768, help = 'Hidden dimension')
+parser.add_argument('-q','--question',action='store_true',help="Turn on question encoding")
 
 args = vars(parser.parse_args())
+question_encoding = args['question']
 
 def compute_lap_pe(n, edge_list, dim=64):
     row = edge_list[0].numpy()
@@ -105,6 +107,11 @@ class GraphRAG(nn.Module):
             nn.GELU(),
             nn.Linear(4 * n_dim, n_dim)
         )
+        self.question = nn.Sequential(
+            nn.Linear(n_dim, 4 * n_dim),
+            nn.GELU(),
+            nn.Linear(4 * n_dim, n_dim)
+        )
 
     def forward(self,x,lap):
         t = self.PELayer(x,lap)
@@ -116,6 +123,9 @@ class GraphRAG(nn.Module):
         out = self.scale * (self.Q(x) @ self.K(x).T) @ t
         out = self.output(out)
         return out
+    
+    def encode(self,pre):
+        return self.question(pre)
 
 class RAGQADataset(Dataset):
     def __init__(
@@ -186,6 +196,8 @@ for epoch in range(num_epochs):
             pre = pre.to(device)
             optimizer.zero_grad()
             v = model(final_embeddings,lap)
+            if question_encoding:
+                pre = model.encode(pre)
             loss = dpr_loss(pre,v,positive)
             epoch_loss += loss.item()
             loss.backward()

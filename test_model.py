@@ -24,8 +24,10 @@ parser.add_argument('-l','--lap', type = int, default=64, help = 'Dimension of L
 parser.add_argument('-b','--batch',type = int, default = 16, help = 'Size of Batch')
 parser.add_argument('-a','--alpha',type = float, default = 1, help = 'Coefficient for S3PE')
 parser.add_argument('-d','--hidden',type = int, default = 768, help = 'hidden dimension')
+parser.add_argument('-q','--question',action='store_true',help="Turn on question encoding")
 
 args = vars(parser.parse_args())
+question_encoding = args['question']
 
 def compute_lap_pe(n, edge_list, dim=64):
     row = edge_list[0].numpy()
@@ -122,6 +124,11 @@ class GraphRAG(nn.Module):
             nn.GELU(),
             nn.Linear(4 * n_dim, n_dim)
         )
+        self.question = nn.Sequential(
+            nn.Linear(n_dim, 4 * n_dim),
+            nn.GELU(),
+            nn.Linear(4 * n_dim, n_dim)
+        )
 
     def forward(self,x,lap):
         t = self.PELayer(x,lap)
@@ -133,7 +140,10 @@ class GraphRAG(nn.Module):
         out = self.scale * (self.Q(x) @ self.K(x).T) @ t
         out = self.output(out)
         return out
-
+    
+    def encode(self,pre):
+        return self.question(pre)
+    
 class RAGQADataset(Dataset):
     def __init__(
         self,
@@ -183,10 +193,11 @@ lap = torch.tensor(compute_lap_pe(n,edges,dim=lapdim),dtype=torch.float)
 #
 model = GraphRAG(n,n_lap=lapdim,alpha=alpha,hidden1=hidden)
 model.load_state_dict(torch.load(os.path.join(task_folder,'without.pt')))
-
+device = torch.device("cuda:2" if torch.cuda.is_available() else "cpu")
 vector_db = model(final_embeddings,lap)
 vector_db = vector_db.to('cpu')
 kvals = [1, 3, 5, 7, 10]
+model.to(device=device)
 
 for k in kvals:
     total_queries = 0
@@ -196,8 +207,10 @@ for k in kvals:
 
     for batch in test_loader:
         dummy, q, a, pos_mask, query_embeds, dd = batch
-
-        query_embeds = F.normalize(query_embeds, dim=1)
+        if question_encoding:
+            query_embeds = query_embeds.to(device)
+            query_embeds = model.encode(query_embeds)
+            query_embeds = query_embeds.to('cpu')
         sim_scores = torch.matmul(query_embeds, vector_db.T)
 
         topk_vals, topk_indices = torch.topk(sim_scores, k=k, dim=1)
