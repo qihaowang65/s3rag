@@ -40,7 +40,7 @@ for i in range(len(data)):
     all_questions.append(current['question'])
     answers.append(current['answer'])
 
-with open(contextfile,'r') as fp:
+with open(contextfile, 'r', encoding='utf-8') as fp:
     lines = fp.readlines()
 
 Path(output_folder).mkdir(parents=True, exist_ok=True)
@@ -75,7 +75,7 @@ class RAGQADataset(Dataset):
             self.answer[idx]
         )
 
-device = 'cuda:2'
+device = 'cuda'
 #Graph Construction
 NER = spacy.load("en_core_web_sm")
 edges = []
